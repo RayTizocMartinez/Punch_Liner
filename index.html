@@ -1,0 +1,1423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#F2EBD9">
+<title>PUNCHLINE</title>
+<link rel="manifest" href="manifest.json">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F2EBD9;
+  --ink: #1C1208;
+  --ink-faded: #5C4A2A;
+  --red: #8B2500;
+  --key: #D9C9A8;
+  --shadow: #A0865A;
+  --ruled: #D6C9AD;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body { height: 100%; overflow: hidden; background: #1C1208; }
+
+body { display: flex; justify-content: center; }
+
+#app {
+  width: 100%;
+  max-width: 430px;
+  height: 100%;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  position: relative;
+  overflow: hidden;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #F2EBD9 0%, #EDE3CE 100%);
+}
+
+/* ── STATUS BAR ─────────────────────────────────────── */
+#status-bar {
+  height: 44px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ruled);
+  flex-shrink: 0;
+}
+#status-bar .s-time { font-size: 12px; color: var(--ink-faded); letter-spacing: 0.05em; }
+#status-bar .s-title {
+  font-family: 'Special Elite', cursive;
+  font-size: 14px;
+  letter-spacing: 0.35em;
+  color: var(--ink);
+}
+#status-bar .s-sound {
+  font-size: 11px;
+  color: var(--ink-faded);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  user-select: none;
+  padding: 4px;
+}
+#status-bar .s-sound.muted { opacity: 0.35; text-decoration: line-through; }
+
+/* ── NAV BAR ────────────────────────────────────────── */
+#nav-bar {
+  display: flex;
+  border-bottom: 2px solid var(--ink);
+  background: var(--key);
+  flex-shrink: 0;
+}
+.nav-tab {
+  flex: 1;
+  padding: 10px 0;
+  text-align: center;
+  font-family: 'Courier Prime', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ink-faded);
+  cursor: pointer;
+  border-right: 1px solid var(--shadow);
+  user-select: none;
+  position: relative;
+  transition: color 0.1s, background 0.1s;
+}
+.nav-tab:last-child { border-right: none; }
+.nav-tab.active {
+  color: var(--ink);
+  background: var(--paper);
+}
+.nav-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -2px; left: 0; right: 0;
+  height: 2px;
+  background: var(--red);
+}
+
+/* ── SCREENS ────────────────────────────────────────── */
+.screen { display: none; flex-direction: column; flex: 1; overflow: hidden; }
+.screen.active { display: flex; }
+
+/* ── KEY BUTTONS ────────────────────────────────────── */
+.key-btn {
+  flex: 1;
+  padding: 15px 0;
+  text-align: center;
+  font-family: 'Courier Prime', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--ink);
+  cursor: pointer;
+  border: none;
+  border-right: 1px solid var(--shadow);
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.5);
+  position: relative;
+  top: 0;
+  transition: top 0.06s, box-shadow 0.06s;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.key-btn:last-child { border-right: none; }
+.key-btn:active {
+  top: 2px;
+  box-shadow: 0 1px 0 var(--shadow), inset 0 1px 0 rgba(255,255,255,0.3);
+}
+.key-btn.danger { color: var(--red); }
+.key-btn.primary { color: var(--red); letter-spacing: 0.25em; }
+.key-btn:disabled { opacity: 0.3; pointer-events: none; }
+
+/* ═══════════════════════════════════════════════════════
+   WRITE SCREEN
+═══════════════════════════════════════════════════════ */
+#screen-write { padding: 0; }
+
+#write-fields {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 18px 20px 0;
+  overflow: hidden;
+}
+
+.field-label {
+  font-family: 'Courier Prime', monospace;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: var(--ink-faded);
+  text-transform: uppercase;
+  margin-bottom: 5px;
+}
+
+#joke-title {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-bottom: 1px solid var(--shadow);
+  padding: 6px 0 8px;
+  font-family: 'Courier Prime', monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  outline: none;
+  margin-bottom: 22px;
+  caret-color: var(--red);
+}
+#joke-title::placeholder { color: var(--ruled); font-weight: 400; font-size: 16px; }
+
+#write-body-wrap {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#write-body-wrap .field-label { flex-shrink: 0; }
+
+#ruled-bg {
+  position: absolute;
+  top: 26px; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent,
+    transparent 31px,
+    var(--ruled) 31px,
+    var(--ruled) 32px
+  );
+  background-position: 0 6px;
+}
+
+#joke-body {
+  flex: 1;
+  background: transparent;
+  border: none;
+  resize: none;
+  font-family: 'Special Elite', cursive;
+  font-size: 16px;
+  line-height: 32px;
+  color: var(--ink);
+  outline: none;
+  padding: 4px 0 12px;
+  position: relative;
+  z-index: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  caret-color: var(--red);
+}
+#joke-body::placeholder { color: var(--ruled); font-family: 'Courier Prime', monospace; font-size: 14px; letter-spacing: 0.1em; }
+
+#write-actions {
+  display: flex;
+  border-top: 1px solid var(--shadow);
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   VAULT SCREEN
+═══════════════════════════════════════════════════════ */
+#screen-vault { }
+
+#vault-header {
+  padding: 14px 20px 12px;
+  border-bottom: 1px solid var(--ruled);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-shrink: 0;
+}
+.vault-heading {
+  font-family: 'Courier Prime', monospace;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: var(--ink-faded);
+  text-transform: uppercase;
+}
+#vault-count {
+  font-family: 'Special Elite', cursive;
+  font-size: 26px;
+  color: var(--red);
+  line-height: 1;
+}
+
+#vault-list {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+#vault-empty {
+  text-align: center;
+  padding: 60px 20px;
+  font-family: 'Special Elite', cursive;
+  font-size: 15px;
+  color: var(--ruled);
+  line-height: 1.7;
+  letter-spacing: 0.05em;
+}
+
+.joke-card {
+  background: var(--paper);
+  border: 1px solid var(--shadow);
+  padding: 13px 15px;
+  position: relative;
+  cursor: pointer;
+  box-shadow: 2px 3px 0 var(--shadow);
+  transition: transform 0.08s, box-shadow 0.08s;
+  -webkit-tap-highlight-color: transparent;
+}
+.joke-card:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 2px 0 var(--shadow);
+}
+.joke-card::after {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  border-style: solid;
+  border-width: 0 16px 16px 0;
+  border-color: transparent var(--ruled) transparent transparent;
+}
+.card-title {
+  font-family: 'Courier Prime', monospace;
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--ink);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  padding-right: 16px;
+}
+.card-preview {
+  font-family: 'Special Elite', cursive;
+  font-size: 12px;
+  color: var(--ink-faded);
+  line-height: 1.55;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.card-meta {
+  margin-top: 9px;
+  font-family: 'Courier Prime', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--shadow);
+  text-transform: uppercase;
+}
+
+#vault-new-btn {
+  margin: 0 20px 16px;
+  padding: 13px;
+  text-align: center;
+  font-family: 'Courier Prime', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  color: var(--red);
+  border: 1px solid var(--red);
+  background: transparent;
+  cursor: pointer;
+  box-shadow: 2px 2px 0 var(--red);
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 0.06s, box-shadow 0.06s;
+}
+#vault-new-btn:active {
+  transform: translate(1px, 1px);
+  box-shadow: 1px 1px 0 var(--red);
+}
+
+/* ═══════════════════════════════════════════════════════
+   SET LIST SCREEN
+═══════════════════════════════════════════════════════ */
+#screen-set { }
+
+#set-header {
+  padding: 14px 20px 14px;
+  border-bottom: 1px solid var(--ruled);
+  flex-shrink: 0;
+}
+.set-top-label {
+  font-family: 'Courier Prime', monospace;
+  font-size: 9px;
+  letter-spacing: 0.3em;
+  color: var(--ink-faded);
+  text-transform: uppercase;
+  margin-bottom: 9px;
+}
+
+#duration-strip {
+  display: flex;
+  border: 1px solid var(--shadow);
+  overflow: hidden;
+}
+.dur-opt {
+  flex: 1;
+  padding: 8px 0;
+  text-align: center;
+  font-family: 'Courier Prime', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-faded);
+  cursor: pointer;
+  border-right: 1px solid var(--shadow);
+  background: var(--key);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background 0.1s, color 0.1s;
+}
+.dur-opt:last-child { border-right: none; }
+.dur-opt.active { background: var(--ink); color: var(--paper); box-shadow: none; }
+
+/* WHEEL */
+#wheel-container {
+  flex: 1;
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+}
+#wheel-container:active { cursor: grabbing; }
+
+#wheel-window {
+  position: absolute;
+  left: 0; right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  height: 62px;
+  border-top: 2px solid var(--ink);
+  border-bottom: 2px solid var(--ink);
+  pointer-events: none;
+  z-index: 10;
+  background: rgba(28,18,8,0.03);
+}
+#wheel-window::before {
+  content: '▶ TAP TO ASSIGN';
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'Courier Prime', monospace;
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  color: var(--red);
+  opacity: 0.7;
+}
+
+/* Top/bottom fade on wheel */
+#wheel-container::before,
+#wheel-container::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 80px;
+  z-index: 5;
+  pointer-events: none;
+}
+#wheel-container::before {
+  top: 0;
+  background: linear-gradient(to bottom, var(--paper), transparent);
+}
+#wheel-container::after {
+  bottom: 0;
+  background: linear-gradient(to top, var(--paper), transparent);
+}
+
+#wheel-drum {
+  position: absolute;
+  left: 0; right: 0;
+  will-change: transform;
+}
+
+.wheel-slot {
+  height: 62px;
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+  position: relative;
+  transition: opacity 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.wheel-slot .slot-num {
+  font-family: 'Courier Prime', monospace;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  color: var(--shadow);
+  min-width: 22px;
+  transition: color 0.15s;
+}
+.wheel-slot .slot-label {
+  font-family: 'Courier Prime', monospace;
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--ink);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  transition: color 0.15s;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: calc(100% - 60px);
+}
+.wheel-slot .slot-empty {
+  font-family: 'Courier Prime', monospace;
+  font-size: 14px;
+  color: var(--ruled);
+  letter-spacing: 0.35em;
+}
+.wheel-slot.is-selected .slot-num { color: var(--red); }
+.wheel-slot.is-near { opacity: 0.55; }
+.wheel-slot.is-far { opacity: 0.2; }
+.wheel-slot.is-very-far { opacity: 0.08; }
+
+#set-actions {
+  display: flex;
+  border-top: 1px solid var(--shadow);
+  flex-shrink: 0;
+}
+
+/* ═══════════════════════════════════════════════════════
+   PICKER OVERLAY
+═══════════════════════════════════════════════════════ */
+#picker-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(28,18,8,0.5);
+  z-index: 100;
+  display: none;
+  align-items: flex-end;
+}
+#picker-overlay.open { display: flex; }
+
+#picker-sheet {
+  width: 100%;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  display: flex;
+  flex-direction: column;
+  max-height: 70vh;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #F2EBD9 0%, #EDE3CE 100%);
+  transform: translateY(100%);
+  transition: transform 0.25s cubic-bezier(0.32, 0.72, 0, 1);
+}
+#picker-overlay.open #picker-sheet { transform: translateY(0); }
+
+#picker-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--ruled);
+  flex-shrink: 0;
+}
+#picker-header span {
+  font-family: 'Courier Prime', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: var(--ink-faded);
+  text-transform: uppercase;
+}
+#picker-close {
+  background: none;
+  border: none;
+  font-size: 16px;
+  color: var(--ink-faded);
+  cursor: pointer;
+  padding: 4px 8px;
+  font-family: 'Courier Prime', monospace;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#picker-list {
+  flex: 1;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 8px 0;
+}
+
+.picker-item {
+  padding: 14px 20px;
+  font-family: 'Courier Prime', monospace;
+  font-weight: 700;
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  text-transform: uppercase;
+  cursor: pointer;
+  border-bottom: 1px solid var(--ruled);
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.08s;
+}
+.picker-item:last-child { border-bottom: none; }
+.picker-item:active { background: var(--key); }
+.picker-item.is-assigned { color: var(--red); }
+.picker-item.is-assigned::after { content: ' ✓'; }
+
+#picker-clear {
+  width: 100%;
+  padding: 15px;
+  font-family: 'Courier Prime', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: var(--shadow);
+  background: var(--key);
+  border: none;
+  border-top: 1px solid var(--shadow);
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.4);
+  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+}
+#picker-clear:active { background: var(--ruled); }
+
+/* ── TOAST ──────────────────────────────────────────── */
+#toast {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'Courier Prime', monospace;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  padding: 8px 16px;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity 0.2s, transform 0.2s;
+  pointer-events: none;
+  z-index: 200;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- Status Bar -->
+  <div id="status-bar">
+    <span class="s-time" id="clock">9:41</span>
+    <span class="s-title">PUNCHLINE</span>
+    <span class="s-sound" id="sound-toggle" title="Toggle sound">SND</span>
+  </div>
+
+  <!-- Nav -->
+  <div id="nav-bar">
+    <div class="nav-tab" data-view="write">WRITE</div>
+    <div class="nav-tab" data-view="vault">VAULT</div>
+    <div class="nav-tab" data-view="set">SET LIST</div>
+  </div>
+
+  <!-- ── WRITE SCREEN ── -->
+  <div id="screen-write" class="screen">
+    <div id="write-fields">
+      <div class="field-label">LABEL</div>
+      <input id="joke-title" type="text" placeholder="UNTITLED BIT" maxlength="50" autocomplete="off" autocorrect="off" spellcheck="false">
+      <div class="field-label">BIT</div>
+      <div id="write-body-wrap">
+        <div id="ruled-bg"></div>
+        <textarea id="joke-body" placeholder="START TYPING...&#10;&#10;THE STAGE IS YOURS."></textarea>
+      </div>
+    </div>
+    <div id="write-actions">
+      <button class="key-btn danger" id="btn-del">DEL</button>
+      <button class="key-btn" id="btn-new">NEW</button>
+      <button class="key-btn primary" id="btn-save">SAVE ↵</button>
+    </div>
+  </div>
+
+  <!-- ── VAULT SCREEN ── -->
+  <div id="screen-vault" class="screen">
+    <div id="vault-header">
+      <span class="vault-heading">JOKES SAVED</span>
+      <span id="vault-count">0</span>
+    </div>
+    <div id="vault-list">
+      <div id="vault-empty">NO BITS YET.<br>TAP WRITE TO ADD YOUR FIRST JOKE.</div>
+    </div>
+    <button id="vault-new-btn">+ NEW JOKE</button>
+  </div>
+
+  <!-- ── SET LIST SCREEN ── -->
+  <div id="screen-set" class="screen">
+    <div id="set-header">
+      <div class="set-top-label">SET LENGTH (MINS)</div>
+      <div id="duration-strip">
+        <div class="dur-opt active" data-size="5">5</div>
+        <div class="dur-opt" data-size="10">10</div>
+        <div class="dur-opt" data-size="15">15</div>
+        <div class="dur-opt" data-size="20">20</div>
+        <div class="dur-opt" data-size="30">30</div>
+        <div class="dur-opt" data-size="60">60</div>
+      </div>
+    </div>
+    <div id="wheel-container">
+      <div id="wheel-window"></div>
+      <div id="wheel-drum"></div>
+    </div>
+    <div id="set-actions">
+      <button class="key-btn danger" id="btn-clear-set">CLEAR SET</button>
+      <button class="key-btn primary" id="btn-print">PRINT TO FILE</button>
+    </div>
+  </div>
+
+  <!-- ── PICKER OVERLAY ── -->
+  <div id="picker-overlay">
+    <div id="picker-sheet">
+      <div id="picker-header">
+        <span>ASSIGN TO SLOT <span id="picker-slot-num">—</span></span>
+        <button id="picker-close">✕</button>
+      </div>
+      <div id="picker-list"></div>
+      <button id="picker-clear">CLEAR SLOT</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast"></div>
+
+</div><!-- #app -->
+
+<script>
+// ═══════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════
+let state = {
+  jokes: [],       // [{id, title, body, createdAt}]
+  setList: [],     // [jokeId | null] length = setSize
+  setSize: 5,
+  editingId: null, // null = new joke
+  soundOn: true,
+  view: 'write'
+};
+
+const SET_SIZES = [5, 10, 15, 20, 30, 60];
+
+// ── STORAGE ──────────────────────────────────────────
+function save() {
+  localStorage.setItem('pl_jokes', JSON.stringify(state.jokes));
+  localStorage.setItem('pl_setList', JSON.stringify(state.setList));
+  localStorage.setItem('pl_setSize', state.setSize);
+  localStorage.setItem('pl_sound', state.soundOn ? '1' : '0');
+}
+
+function load() {
+  try {
+    const jokes = JSON.parse(localStorage.getItem('pl_jokes') || '[]');
+    const setList = JSON.parse(localStorage.getItem('pl_setList') || 'null');
+    const setSize = parseInt(localStorage.getItem('pl_setSize') || '5', 10);
+    const soundOn = localStorage.getItem('pl_sound') !== '0';
+    state.jokes = jokes;
+    state.setSize = SET_SIZES.includes(setSize) ? setSize : 5;
+    state.setList = Array.isArray(setList) && setList.length === state.setSize
+      ? setList
+      : new Array(state.setSize).fill(null);
+    state.soundOn = soundOn;
+  } catch(e) {
+    state.jokes = [];
+    state.setList = new Array(state.setSize).fill(null);
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+//  AUDIO — Web Audio API
+// ═══════════════════════════════════════════════════════
+let audioCtx = null;
+let lastClack = 0;
+
+function ctx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playClack() {
+  if (!state.soundOn) return;
+  const now = Date.now();
+  if (now - lastClack < 70) return;
+  lastClack = now;
+  try {
+    const c = ctx();
+    const dur = 0.035;
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.008));
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = 0.22;
+    src.connect(g);
+    g.connect(c.destination);
+    src.start();
+  } catch(e) {}
+}
+
+function playThunk() {
+  if (!state.soundOn) return;
+  try {
+    const c = ctx();
+    const dur = 0.12;
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / c.sampleRate;
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-t / 0.025) * 0.6
+            + Math.sin(2 * Math.PI * 120 * t) * Math.exp(-t / 0.04) * 0.4;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = 0.4;
+    src.connect(g);
+    g.connect(c.destination);
+    src.start();
+  } catch(e) {}
+}
+
+function playRatchet() {
+  if (!state.soundOn) return;
+  try {
+    const c = ctx();
+    const dur = 0.02;
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / c.sampleRate;
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-t / 0.005) * 0.8;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = 0.18;
+    src.connect(g);
+    g.connect(c.destination);
+    src.start();
+  } catch(e) {}
+}
+
+function playDelete() {
+  if (!state.soundOn) return;
+  try {
+    const c = ctx();
+    const dur = 0.08;
+    const buf = c.createBuffer(1, c.sampleRate * dur, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) {
+      const t = i / c.sampleRate;
+      d[i] = (Math.random() * 2 - 1) * Math.exp(-t / 0.015) * 0.9;
+    }
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const g = c.createGain();
+    g.gain.value = 0.35;
+    src.connect(g);
+    g.connect(c.destination);
+    src.start();
+  } catch(e) {}
+}
+
+// ── HAPTICS ──────────────────────────────────────────
+function haptic(pattern) {
+  try { navigator.vibrate && navigator.vibrate(pattern); } catch(e) {}
+}
+
+// ═══════════════════════════════════════════════════════
+//  CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  const now = new Date();
+  const h = now.getHours() % 12 || 12;
+  const m = String(now.getMinutes()).padStart(2, '0');
+  document.getElementById('clock').textContent = `${h}:${m}`;
+}
+setInterval(updateClock, 15000);
+updateClock();
+
+// ═══════════════════════════════════════════════════════
+//  VIEW ROUTING
+// ═══════════════════════════════════════════════════════
+function switchView(v) {
+  state.view = v;
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => {
+    t.classList.toggle('active', t.dataset.view === v);
+  });
+  document.getElementById(`screen-${v}`).classList.add('active');
+
+  if (v === 'vault') renderVault();
+  if (v === 'set') renderWheel();
+}
+
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    haptic(8);
+    switchView(tab.dataset.view);
+  });
+});
+
+// ═══════════════════════════════════════════════════════
+//  WRITE SCREEN
+// ═══════════════════════════════════════════════════════
+function uid() {
+  return Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+}
+
+function loadJokeIntoEditor(joke) {
+  state.editingId = joke ? joke.id : null;
+  document.getElementById('joke-title').value = joke ? joke.title : '';
+  document.getElementById('joke-body').value = joke ? joke.body : '';
+  updateDelBtn();
+}
+
+function updateDelBtn() {
+  document.getElementById('btn-del').disabled = !state.editingId;
+}
+
+function clearEditor() {
+  state.editingId = null;
+  document.getElementById('joke-title').value = '';
+  document.getElementById('joke-body').value = '';
+  updateDelBtn();
+}
+
+// Typewriter sound on input
+document.getElementById('joke-body').addEventListener('input', () => {
+  playClack();
+  haptic(6);
+});
+document.getElementById('joke-title').addEventListener('input', () => {
+  playClack();
+});
+
+// SAVE
+document.getElementById('btn-save').addEventListener('click', () => {
+  const title = document.getElementById('joke-title').value.trim() || 'UNTITLED BIT';
+  const body = document.getElementById('joke-body').value.trim();
+  if (!body) { showToast('NOTHING TO SAVE'); return; }
+
+  playThunk();
+  haptic([10, 10, 30]);
+
+  if (state.editingId) {
+    const idx = state.jokes.findIndex(j => j.id === state.editingId);
+    if (idx !== -1) {
+      state.jokes[idx].title = title;
+      state.jokes[idx].body = body;
+    }
+  } else {
+    state.jokes.unshift({ id: uid(), title, body, createdAt: Date.now() });
+    state.editingId = state.jokes[0].id;
+  }
+
+  // Update title in editor to reflect cleaned value
+  document.getElementById('joke-title').value = title;
+  updateDelBtn();
+  save();
+  showToast('SAVED');
+});
+
+// NEW
+document.getElementById('btn-new').addEventListener('click', () => {
+  playClack();
+  haptic(8);
+  clearEditor();
+});
+
+// DEL
+document.getElementById('btn-del').addEventListener('click', () => {
+  if (!state.editingId) return;
+  playDelete();
+  haptic([20, 10, 20]);
+
+  const id = state.editingId;
+  state.jokes = state.jokes.filter(j => j.id !== id);
+  // Remove from set list too
+  state.setList = state.setList.map(s => s === id ? null : s);
+  save();
+  clearEditor();
+  showToast('DELETED');
+});
+
+// ═══════════════════════════════════════════════════════
+//  VAULT SCREEN
+// ═══════════════════════════════════════════════════════
+function formatDate(ts) {
+  const diff = Date.now() - ts;
+  const day = 86400000;
+  if (diff < day) return 'TODAY';
+  if (diff < 2 * day) return 'YESTERDAY';
+  if (diff < 7 * day) return `${Math.floor(diff / day)} DAYS AGO`;
+  if (diff < 30 * day) return `${Math.floor(diff / (7 * day))} WEEKS AGO`;
+  return `${Math.floor(diff / (30 * day))} MONTHS AGO`;
+}
+
+function renderVault() {
+  const list = document.getElementById('vault-list');
+  const count = document.getElementById('vault-count');
+  count.textContent = state.jokes.length;
+
+  list.innerHTML = '';
+
+  if (state.jokes.length === 0) {
+    list.innerHTML = '<div id="vault-empty">NO BITS YET.<br>TAP WRITE TO ADD YOUR FIRST JOKE.</div>';
+    return;
+  }
+
+  state.jokes.forEach(joke => {
+    const card = document.createElement('div');
+    card.className = 'joke-card';
+
+    const slotsUsed = state.setList.filter(s => s === joke.id).length;
+    const metaParts = [formatDate(joke.createdAt)];
+    if (slotsUsed) metaParts.push(`IN ${slotsUsed} SLOT${slotsUsed > 1 ? 'S' : ''}`);
+
+    card.innerHTML = `
+      <div class="card-title">${escHtml(joke.title)}</div>
+      <div class="card-preview">${escHtml(joke.body)}</div>
+      <div class="card-meta">${metaParts.join(' · ')}</div>
+    `;
+    card.addEventListener('click', () => {
+      haptic(10);
+      loadJokeIntoEditor(joke);
+      switchView('write');
+    });
+    list.appendChild(card);
+  });
+}
+
+document.getElementById('vault-new-btn').addEventListener('click', () => {
+  haptic(8);
+  clearEditor();
+  switchView('write');
+});
+
+// ═══════════════════════════════════════════════════════
+//  SET LIST — WHEEL
+// ═══════════════════════════════════════════════════════
+const SLOT_H = 62;
+let wheelOffset = 0;
+let selectedSlot = 0;
+let wheelDragging = false;
+let wDragStartY = 0;
+let wDragStartOffset = 0;
+let wVelocity = 0;
+let wLastY = 0;
+let wLastT = 0;
+let wAnimId = null;
+let lastRatchetSlot = -1;
+
+function getWheelContainer() { return document.getElementById('wheel-container'); }
+function getWheelDrum() { return document.getElementById('wheel-drum'); }
+
+function slotOffset(i) {
+  const container = getWheelContainer();
+  const center = container.offsetHeight / 2;
+  return center - SLOT_H / 2 - i * SLOT_H;
+}
+
+function snapToSlot(i, animate = true) {
+  i = Math.max(0, Math.min(state.setSize - 1, i));
+  selectedSlot = i;
+  const target = slotOffset(i);
+
+  if (!animate) {
+    wheelOffset = target;
+    applyWheel();
+    return;
+  }
+
+  cancelAnimationFrame(wAnimId);
+  function step() {
+    wheelOffset += (target - wheelOffset) * 0.2;
+    applyWheel();
+    if (Math.abs(target - wheelOffset) > 0.5) {
+      wAnimId = requestAnimationFrame(step);
+    } else {
+      wheelOffset = target;
+      applyWheel();
+    }
+  }
+  wAnimId = requestAnimationFrame(step);
+}
+
+function nearestSlot() {
+  const container = getWheelContainer();
+  const center = container.offsetHeight / 2;
+  // slot i is at: wheelOffset + i * SLOT_H + SLOT_H/2
+  // nearest: i = round((center - wheelOffset - SLOT_H/2) / SLOT_H)
+  const i = Math.round((center - wheelOffset - SLOT_H / 2) / SLOT_H);
+  return Math.max(0, Math.min(state.setSize - 1, i));
+}
+
+function applyWheel() {
+  const drum = getWheelDrum();
+  drum.style.transform = `translateY(${wheelOffset}px)`;
+
+  const current = nearestSlot();
+
+  // Ratchet sound per slot crossed
+  if (current !== lastRatchetSlot && wheelDragging) {
+    playRatchet();
+    haptic(6);
+    lastRatchetSlot = current;
+  }
+
+  document.querySelectorAll('.wheel-slot').forEach((el, i) => {
+    const dist = Math.abs(i - current);
+    el.classList.toggle('is-selected', dist === 0);
+    el.classList.toggle('is-near', dist === 1);
+    el.classList.toggle('is-far', dist === 2);
+    el.classList.toggle('is-very-far', dist >= 3);
+  });
+}
+
+function renderWheel() {
+  const drum = getWheelDrum();
+  drum.innerHTML = '';
+
+  for (let i = 0; i < state.setSize; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'wheel-slot';
+    slot.dataset.i = i;
+
+    const jokeId = state.setList[i];
+    const joke = jokeId ? state.jokes.find(j => j.id === jokeId) : null;
+
+    slot.innerHTML = `
+      <span class="slot-num">${i + 1}</span>
+      ${joke
+        ? `<span class="slot-label">${escHtml(joke.title)}</span>`
+        : `<span class="slot-empty">— — —</span>`
+      }
+    `;
+
+    slot.addEventListener('click', (e) => {
+      if (!wheelDragging) {
+        const clickedSlot = parseInt(slot.dataset.i, 10);
+        if (clickedSlot === selectedSlot) {
+          openPicker(clickedSlot);
+        } else {
+          haptic(8);
+          snapToSlot(clickedSlot);
+          selectedSlot = clickedSlot;
+        }
+      }
+    });
+
+    drum.appendChild(slot);
+  }
+
+  // Position
+  selectedSlot = Math.min(selectedSlot, state.setSize - 1);
+  snapToSlot(selectedSlot, false);
+}
+
+// Touch/mouse drag on wheel
+function initWheelDrag() {
+  const container = getWheelContainer();
+
+  function onStart(y) {
+    cancelAnimationFrame(wAnimId);
+    wheelDragging = false;
+    wDragStartY = y;
+    wDragStartOffset = wheelOffset;
+    wVelocity = 0;
+    wLastY = y;
+    wLastT = Date.now();
+    lastRatchetSlot = nearestSlot();
+  }
+
+  function onMove(y) {
+    const dy = y - wDragStartY;
+    if (Math.abs(dy) > 4) wheelDragging = true;
+    if (!wheelDragging) return;
+
+    const dt = Date.now() - wLastT;
+    if (dt > 0) wVelocity = (y - wLastY) / dt;
+    wLastY = y;
+    wLastT = Date.now();
+
+    wheelOffset = wDragStartOffset + dy;
+    applyWheel();
+  }
+
+  function onEnd() {
+    if (!wheelDragging) { wheelDragging = false; return; }
+
+    // Momentum
+    let v = wVelocity * 16; // px per frame
+    cancelAnimationFrame(wAnimId);
+
+    function coast() {
+      wheelOffset += v;
+      v *= 0.88;
+      applyWheel();
+      if (Math.abs(v) > 0.5) {
+        wAnimId = requestAnimationFrame(coast);
+      } else {
+        snapToSlot(nearestSlot());
+      }
+    }
+
+    if (Math.abs(v) > 1.5) {
+      wAnimId = requestAnimationFrame(coast);
+    } else {
+      snapToSlot(nearestSlot());
+    }
+
+    setTimeout(() => { wheelDragging = false; }, 50);
+  }
+
+  // Touch
+  container.addEventListener('touchstart', e => {
+    onStart(e.touches[0].clientY);
+  }, { passive: true });
+  container.addEventListener('touchmove', e => {
+    onMove(e.touches[0].clientY);
+    e.preventDefault();
+  }, { passive: false });
+  container.addEventListener('touchend', () => onEnd());
+
+  // Mouse
+  container.addEventListener('mousedown', e => {
+    onStart(e.clientY);
+    const onMM = ev => onMove(ev.clientY);
+    const onMU = () => { onEnd(); document.removeEventListener('mousemove', onMM); document.removeEventListener('mouseup', onMU); };
+    document.addEventListener('mousemove', onMM);
+    document.addEventListener('mouseup', onMU);
+  });
+}
+
+// ── DURATION STRIP ────────────────────────────────────
+document.querySelectorAll('.dur-opt').forEach(opt => {
+  opt.addEventListener('click', () => {
+    const size = parseInt(opt.dataset.size, 10);
+    if (size === state.setSize) return;
+
+    const filled = state.setList.filter(Boolean).length;
+    if (filled > 0 && size < filled) {
+      if (!confirm(`Shrinking to ${size} slots will remove some assigned jokes. Continue?`)) return;
+    }
+
+    playClack();
+    haptic(10);
+
+    document.querySelectorAll('.dur-opt').forEach(o => o.classList.remove('active'));
+    opt.classList.add('active');
+
+    const old = state.setList;
+    state.setSize = size;
+    state.setList = new Array(size).fill(null);
+    // Preserve as many slots as fit
+    for (let i = 0; i < Math.min(old.length, size); i++) {
+      state.setList[i] = old[i];
+    }
+    selectedSlot = 0;
+    save();
+    renderWheel();
+  });
+});
+
+// ── CLEAR SET ────────────────────────────────────────
+document.getElementById('btn-clear-set').addEventListener('click', () => {
+  if (state.setList.every(s => !s)) { showToast('SET IS EMPTY'); return; }
+  if (!confirm('Clear all slots?')) return;
+  playDelete();
+  haptic([15, 10, 15]);
+  state.setList = new Array(state.setSize).fill(null);
+  save();
+  renderWheel();
+  showToast('SET CLEARED');
+});
+
+// ── PRINT TO FILE ────────────────────────────────────
+document.getElementById('btn-print').addEventListener('click', () => {
+  const lines = [
+    `PUNCHLINE — SET LIST`,
+    `SET LENGTH: ${state.setSize} MINS`,
+    `EXPORTED: ${new Date().toLocaleDateString('en-US', {month:'long',day:'numeric',year:'numeric'}).toUpperCase()}`,
+    `${'='.repeat(40)}`,
+    ''
+  ];
+
+  state.setList.forEach((id, i) => {
+    const joke = id ? state.jokes.find(j => j.id === id) : null;
+    lines.push(`${String(i + 1).padStart(2, '0')}. ${joke ? joke.title.toUpperCase() : '(EMPTY)'}`);
+    if (joke && joke.body) {
+      lines.push('');
+      // Word-wrap body at 60 chars
+      const words = joke.body.split(' ');
+      let line = '    ';
+      words.forEach(w => {
+        if ((line + w).length > 64) {
+          lines.push(line.trimEnd());
+          line = '    ' + w + ' ';
+        } else {
+          line += w + ' ';
+        }
+      });
+      if (line.trim()) lines.push(line.trimEnd());
+      lines.push('');
+    }
+    lines.push(`${'-'.repeat(40)}`);
+    lines.push('');
+  });
+
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `punchline-set-${Date.now()}.txt`;
+  a.click();
+  URL.revokeObjectURL(url);
+  playThunk();
+  haptic([10, 10, 30]);
+  showToast('PRINTING...');
+});
+
+// ═══════════════════════════════════════════════════════
+//  PICKER
+// ═══════════════════════════════════════════════════════
+let pickerSlot = null;
+
+function openPicker(slotIdx) {
+  pickerSlot = slotIdx;
+  haptic(12);
+  document.getElementById('picker-slot-num').textContent = slotIdx + 1;
+
+  const list = document.getElementById('picker-list');
+  list.innerHTML = '';
+
+  if (state.jokes.length === 0) {
+    list.innerHTML = '<div style="padding:30px 20px;font-family:Courier Prime,monospace;font-size:12px;letter-spacing:0.15em;color:var(--ink-faded);text-align:center;">NO JOKES IN VAULT YET.</div>';
+  } else {
+    state.jokes.forEach(joke => {
+      const item = document.createElement('div');
+      item.className = 'picker-item';
+      if (state.setList[slotIdx] === joke.id) item.classList.add('is-assigned');
+      item.textContent = joke.title.toUpperCase();
+      item.addEventListener('click', () => {
+        playClack();
+        haptic(10);
+        state.setList[pickerSlot] = joke.id;
+        save();
+        closePicker();
+        renderWheel();
+      });
+      list.appendChild(item);
+    });
+  }
+
+  const overlay = document.getElementById('picker-overlay');
+  overlay.classList.add('open');
+}
+
+function closePicker() {
+  document.getElementById('picker-overlay').classList.remove('open');
+  pickerSlot = null;
+}
+
+document.getElementById('picker-close').addEventListener('click', closePicker);
+
+document.getElementById('picker-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('picker-overlay')) closePicker();
+});
+
+document.getElementById('picker-clear').addEventListener('click', () => {
+  if (pickerSlot === null) return;
+  playDelete();
+  haptic([10, 10, 10]);
+  state.setList[pickerSlot] = null;
+  save();
+  closePicker();
+  renderWheel();
+});
+
+// ═══════════════════════════════════════════════════════
+//  SOUND TOGGLE
+// ═══════════════════════════════════════════════════════
+document.getElementById('sound-toggle').addEventListener('click', () => {
+  state.soundOn = !state.soundOn;
+  document.getElementById('sound-toggle').classList.toggle('muted', !state.soundOn);
+  save();
+  if (state.soundOn) playClack();
+  showToast(state.soundOn ? 'SOUND ON' : 'SOUND OFF');
+});
+
+// ═══════════════════════════════════════════════════════
+//  TOAST
+// ═══════════════════════════════════════════════════════
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// ═══════════════════════════════════════════════════════
+//  HELPERS
+// ═══════════════════════════════════════════════════════
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ═══════════════════════════════════════════════════════
+//  SERVICE WORKER
+// ═══════════════════════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════════
+load();
+
+// Set duration strip to match saved setSize
+document.querySelectorAll('.dur-opt').forEach(o => {
+  o.classList.toggle('active', parseInt(o.dataset.size, 10) === state.setSize);
+});
+
+// Sound toggle state
+document.getElementById('sound-toggle').classList.toggle('muted', !state.soundOn);
+
+// Init wheel drag
+initWheelDrag();
+
+// Start on write screen
+switchView('write');
+updateDelBtn();
+</script>
+</body>
+</html>
